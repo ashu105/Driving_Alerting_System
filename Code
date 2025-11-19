@@ -1,0 +1,48 @@
+#include <TinyGPS++.h>
+#include <SoftwareSerial.h>
+
+TinyGPSPlus gps;
+SoftwareSerial gpsSerial(4, 3); // RX, TX
+
+#define LAT_MIN 37.0
+#define LAT_MAX 38.0
+#define LNG_MIN -122.0
+#define LNG_MAX -121.0
+
+bool insideFence = false;
+
+void setup() {
+  Serial.begin(115200);
+  gpsSerial.begin(9600);
+  Serial.println("Driving Geo-Fence Alert System Started");
+}
+
+void loop() {
+  while (gpsSerial.available() > 0) {
+    gps.encode(gpsSerial.read());
+
+    if (gps.location.isUpdated()) {
+      float lat = gps.location.lat();
+      float lng = gps.location.lng();
+
+      Serial.print("Lat: "); Serial.println(lat, 6);
+      Serial.print("Lng: "); Serial.println(lng, 6);
+
+      checkFence(lat, lng);
+    }
+  }
+}
+
+void checkFence(float lat, float lng) {
+  bool nowInside = (lat >= LAT_MIN && lat <= LAT_MAX &&
+                    lng >= LNG_MIN && lng <= LNG_MAX);
+
+  if (nowInside && !insideFence) {
+    Serial.println("ALERT: Vehicle ENTERED the safe zone.");
+    insideFence = true;
+  } 
+  else if (!nowInside && insideFence) {
+    Serial.println("ALERT: Vehicle EXITED the safe zone!");
+    insideFence = false;
+  }
+}
